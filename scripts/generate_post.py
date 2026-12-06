@@ -1,0 +1,75 @@
+#!/usr/bin/env python3
+"""Generate one blog post per run from scripts/topics.txt using the free Gemini API.
+
+Env vars:
+  GEMINI_API_KEY  (required) free key from https://aistudio.google.com/apikey
+  GEMINI_MODEL    (optional) default: gemini-2.5-flash
+  AUTO_PUBLISH    (optional) "true" = publish immediately, otherwise saved as draft
+"""
+import os, re, sys, json, datetime, pathlib, urllib.request, urllib.error
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+TOPICS = ROOT / "scripts" / "topics.txt"
+POSTS = ROOT / "content" / "posts"
+cfg = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
+
+key = os.environ.get("GEMINI_API_KEY")
+if not key:
+    sys.exit("GEMINI_API_KEY is not set")
+model = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
+auto = os.environ.get("AUTO_PUBLISH", "false").lower() == "true"
+
+lines = [l.strip() for l in TOPICS.read_text(encoding="utf-8").splitlines()]
+topics = [l for l in lines if l and not l.startswith("#")]
+if not topics:
+    sys.exit("No topics left in scripts/topics.txt - add more!")
+line = topics[0]
+category, _, topic = line.partition("|")
+if not topic:
+    category, topic = cfg["categories"][0], line
+category, topic = category.strip(), topic.strip()
+
+prompt = f"""You are an experienced blogger writing for "{cfg['site_name']}" ({cfg['tagline']}).
+Write a genuinely helpful, accurate, original article titled around: "{topic}".
+
+Rules:
+- 1,000 to 1,400 words, plain friendly English for beginners, Indian readers where relevant.
+- Start directly with a short intro (no H1 heading; the title is added separately).
+- Use H2 and H3 headings (## and ###), short paragraphs, lists and a short FAQ at the end.
+- Be specific and practical. Do NOT invent statistics, quotes, prices, studies or facts you are unsure about.
+  If a number may change, say to check the official source.
+- Where a real hands-on result, screenshot, price in rupees or personal experience would make the article stronger,
+  insert a clearly marked line like "[ADD YOUR OWN TEST RESULT HERE]" for the human author to fill in.
+  Never claim you personally tested anything.
+- No filler, no clickbait, no mention of being an AI.
+- Return ONLY JSON with keys: "title" (under 60 chars, includes main keyword),
+  "description" (140-155 chars meta description), "body" (markdown article)."""
+
+url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+payload = {"contents": [{"parts": [{"text": prompt}]}],
+           "generationConfig": {"temperature": 0.7, "responseMimeType": "application/json"}}
+req = urllib.request.Request(url, data=json.dumps(payload).encode(),
+                             headers={"Content-Type": "application/json", "x-goog-api-key": key})
+try:
+    with urllib.request.urlopen(req, timeout=120) as r:
+        data = json.load(r)
+except urllib.error.HTTPError as e:
+    sys.exit(f"Gemini API error {e.code}: {e.read().decode()[:500]}")
+
+text = data["candidates"][0]["content"]["parts"][0]["text"]
+art = json.loads(text)
+title = art["title"].replace('"', "'").strip()
+desc = art["description"].replace('"', "'").strip()
+body = art["body"].strip()
+if len(body.split()) < 600:
+    sys.exit("Generated article too short; not saving.")
+
+slug = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")[:70]
+today = datetime.date.today().isoformat()
+fm = f'---\ntitle: "{title}"\ndescription: "{desc}"\ndate: {today}\ncategory: {category}\ndraft: {"false" if auto else "true"}\n---\n'
+(POSTS / f"{today}-{slug}.md").write_text(fm + body + "\n", encoding="utf-8")
+
+# remove used topic
+remaining = [l for l in TOPICS.read_text(encoding="utf-8").splitlines() if l.strip() != line]
+TOPICS.write_text("\n".join(remaining) + "\n", encoding="utf-8")
+print(f"Created {'PUBLISHED' if auto else 'DRAFT'}: {title}")

@@ -1,0 +1,20 @@
+# One topic per line. Format:  Category | Article topic
+# The daily workflow takes the first line, writes a DRAFT, and removes the line.
+# Tip: the best topics are ones you can personally test, so you can add real results to the draft.
+AI Tools | Best free AI tools for Indian college students in 2026
+AI Tools | How to make a resume with AI for free and get past ATS filters
+AI Tools | Free AI tools to summarise PDFs and lecture notes
+AI Tools | How to use AI to prepare for competitive exams
+AI Tools | AI tools that work well with UPI or low-cost plans in India
+AI Tools | Best free AI video and thumbnail tools for YouTube beginners
+Side Hustles | How to start freelance writing in India with no experience
+Side Hustles | Best freelance platforms for Indian beginners compared
+Side Hustles | How to earn from online tutoring in India step by step
+Side Hustles | Side hustles for college students that need no investment
+Side Hustles | How to build a freelance portfolio from scratch
+Side Hustles | How to receive international freelance payments in India
+Side Hustles | Online jobs scams in India and how to spot them
+Productivity | How to build a study or work routine that sticks
+Productivity | Best free apps to manage tasks and notes
+Productivity | How to stop procrastinating: 8 practical methods
+Productivity | Using AI to plan your week in 15 minutes
