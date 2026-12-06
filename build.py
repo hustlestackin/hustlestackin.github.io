@@ -92,7 +92,7 @@ def newsletter_box():
                 '<input type="email" name="email" placeholder="you@example.com" required aria-label="Email address">'
                 '<button type="submit">Subscribe</button></form>')
     else:
-        form = (f'<p><a class="btn" href="mailto:{esc(cfg["email"])}?subject=Subscribe">'
+        form = (f'<p><a class="btn" href="mailto:{esc(cfg.get("newsletter_email") or cfg["email"])}?subject=Subscribe">'
                 'Email me to subscribe</a></p>')
     return ('<section class="newsletter" id="newsletter"><h2>Get new guides in your inbox</h2>'
             '<p>One useful email when I publish something new. No spam, unsubscribe anytime.</p>'
