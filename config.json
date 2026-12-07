@@ -8,11 +8,15 @@
   "newsletter_email": "rebelpratul+newsletter@gmail.com",
   "language": "en-IN",
   "adsense_client": "",
-  "newsletter_action": "",
+  "newsletter_action": "https://buttondown.com/api/emails/embed-subscribe/hustlestack",
   "newsletter_name": "Buttondown",
   "contact_form_action": "",
   "custom_domain": "",
   "twitter": "",
   "posts_on_home": 12,
-  "categories": ["AI Tools", "Side Hustles", "Productivity"]
+  "categories": [
+    "AI Tools",
+    "Side Hustles",
+    "Productivity"
+  ]
 }
