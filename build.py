@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Tiny static blog builder: markdown -> fast, SEO-ready HTML in ./public"""
 import json, re, shutil, html, datetime, pathlib
-from urllib.parse import urlparse
+from urllib.parse import urlparse, quote
 from email.utils import format_datetime
 import markdown
 
@@ -73,9 +73,24 @@ for f in sorted((ROOT / "content/pages").glob("*.md")):
     pages.append(dict(title=meta.get("title", slug.title()), slug=slug,
                       desc=meta.get("description", ""), html=render_md(body)))
 
+cats = {}
+for p in posts:
+    cats.setdefault(p["cat"], []).append(p)
+
+HAS_AVATAR = (ROOT / "static" / "author.jpg").exists()
+
 # ---------- layout ----------
 NAV = [("Home", f"{BP}/"), ("Archive", f"{BP}/archive/"),
        ("About", f"{BP}/about/"), ("Contact", f"{BP}/contact/")]
+
+LOGO = ('<svg viewBox="0 0 28 28" aria-hidden="true"><rect x="2" y="3" width="18" height="6" rx="3" fill="#4338ca"/>'
+        '<rect x="6" y="11" width="18" height="6" rx="3" fill="#f5a524"/>'
+        '<rect x="10" y="19" width="16" height="6" rx="3" fill="#0d8a78"/></svg>')
+
+FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com">'
+         '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
+         '<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800'
+         '&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet">')
 
 
 def ads_head():
@@ -85,6 +100,17 @@ def ads_head():
     return ""
 
 
+def catclass(c):
+    return f"cat-{slugify(c)}"
+
+
+def avatar(big=False):
+    cls = "avatar big" if big else "avatar"
+    if HAS_AVATAR:
+        return f'<img class="{cls}" src="{BP}/author.jpg" alt="{esc(cfg["author"])}" width="112" height="112">'
+    return f'<span class="{cls}" aria-hidden="true">{esc(cfg["author"][:1].upper())}</span>'
+
+
 def newsletter_box():
     act = cfg.get("newsletter_action")
     if act:
@@ -92,19 +118,20 @@ def newsletter_box():
                 '<input type="email" name="email" placeholder="you@example.com" required aria-label="Email address">'
                 '<button type="submit">Subscribe</button></form>')
     else:
-        form = (f'<p><a class="btn" href="mailto:{esc(cfg.get("newsletter_email") or cfg["email"])}?subject=Subscribe">'
-                'Email me to subscribe</a></p>')
-    return ('<section class="newsletter" id="newsletter"><h2>Get new guides in your inbox</h2>'
-            '<p>One useful email when I publish something new. No spam, unsubscribe anytime.</p>'
+        form = (f'<a class="btn" href="mailto:{esc(cfg.get("newsletter_email") or cfg["email"])}?subject=Subscribe">'
+                'Subscribe by email</a>')
+    return ('<section class="newsletter" id="newsletter"><h2>Get new guides by email</h2>'
+            '<p>One useful email when a new guide goes live. No spam, and you can unsubscribe anytime.</p>'
             f'{form}</section>')
 
 
-def layout(title, desc, body, path, og="website", ld="", noindex=False, full_title=False):
+def layout(title, desc, body, path, og="website", ld="", noindex=False, full_title=False, narrow=False):
     t = title if full_title else f"{title} | {cfg['site_name']}"
     canon = f"{BASE}{path[len(BP):] if BP and path.startswith(BP) else path}"
     nav = "".join(f'<a href="{u}">{n}</a>' for n, u in NAV)
     robots = '<meta name="robots" content="noindex">' if noindex else ""
     tw = f'<meta name="twitter:site" content="@{esc(cfg["twitter"])}">' if cfg.get("twitter") else ""
+    wrap = "wrap narrow" if narrow else "wrap"
     return f"""<!doctype html>
 <html lang="{esc(cfg['language'])}"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -114,19 +141,20 @@ def layout(title, desc, body, path, og="website", ld="", noindex=False, full_tit
 <meta property="og:type" content="{og}"><meta property="og:title" content="{esc(title)}">
 <meta property="og:description" content="{esc(desc)}"><meta property="og:url" content="{esc(canon)}">
 <meta property="og:site_name" content="{esc(cfg['site_name'])}"><meta name="twitter:card" content="summary">{tw}
-<meta name="theme-color" content="#0f766e">
+<meta name="theme-color" content="#4338ca">
 <link rel="alternate" type="application/rss+xml" title="{esc(cfg['site_name'])}" href="{BP}/rss.xml">
+{FONTS}
 <link rel="stylesheet" href="{BP}/style.css">
 {ld}
 {ads_head()}
 </head><body>
 <header class="top"><div class="wrap bar">
-<a class="logo" href="{BP}/">{esc(cfg['site_name'])}</a><nav>{nav}</nav></div></header>
-<main class="wrap">{body}</main>
+<a class="logo" href="{BP}/">{LOGO}{esc(cfg['site_name'])}</a><nav aria-label="Main">{nav}</nav></div></header>
+<main class="{wrap}">{body}</main>
 <footer><div class="wrap">
 {newsletter_box()}
-<p class="links"><a href="{BP}/privacy-policy/">Privacy Policy</a> · <a href="{BP}/terms/">Terms</a> ·
-<a href="{BP}/disclaimer/">Disclaimer</a> · <a href="{BP}/rss.xml">RSS</a></p>
+<p class="links"><a href="{BP}/about/">About</a><a href="{BP}/contact/">Contact</a><a href="{BP}/privacy-policy/">Privacy Policy</a>
+<a href="{BP}/terms/">Terms</a><a href="{BP}/disclaimer/">Disclaimer</a><a href="{BP}/rss.xml">RSS</a></p>
 <p>&copy; {TODAY.year} {esc(cfg['site_name'])}. All rights reserved.</p></div></footer>
 </body></html>"""
 
@@ -137,10 +165,63 @@ def write(rel, content):
     p.write_text(content, encoding="utf-8")
 
 
-def card(p):
-    return (f'<article class="card"><div class="meta"><a href="{BP}/category/{slugify(p["cat"])}/">{esc(p["cat"])}</a> · '
-            f'{p["date"].strftime("%d %b %Y")} · {p["mins"]} min read</div>'
-            f'<h2><a href="{p["url"]}">{esc(p["title"])}</a></h2><p>{esc(p["desc"])}</p></article>')
+def meta_line(p):
+    return (f'<div class="meta"><a class="chip" href="{BP}/category/{slugify(p["cat"])}/">{esc(p["cat"])}</a>'
+            f'<span>{p["date"].strftime("%d %b %Y")}</span><span>{p["mins"]} min read</span></div>')
+
+
+def featured(p):
+    return (f'<article class="featured {catclass(p["cat"])}">{meta_line(p)}'
+            f'<h2><a href="{p["url"]}">{esc(p["title"])}</a></h2><p>{esc(p["desc"])}</p>'
+            f'<a class="btn" href="{p["url"]}">Read the guide</a></article>')
+
+
+def entry(p):
+    return (f'<article class="entry {catclass(p["cat"])}">{meta_line(p)}'
+            f'<h3><a href="{p["url"]}">{esc(p["title"])}</a></h3><p>{esc(p["desc"])}</p></article>')
+
+
+def share_links(p):
+    u, t = quote(p["abs"], safe=""), quote(p["title"], safe="")
+    wa = quote(f'{p["title"]} {p["abs"]}', safe="")
+    return ('<div class="share"><span>Share this guide</span>'
+            f'<a href="https://wa.me/?text={wa}" target="_blank" rel="noopener">WhatsApp</a>'
+            f'<a href="https://twitter.com/intent/tweet?text={t}&amp;url={u}" target="_blank" rel="noopener">X</a>'
+            f'<a href="https://www.linkedin.com/sharing/share-offsite/?url={u}" target="_blank" rel="noopener">LinkedIn</a></div>')
+
+
+def author_box():
+    return (f'<aside class="authorbox">{avatar()}<div><b>{esc(cfg["author"])}</b>'
+            f'<p>{esc(cfg["author_bio"])} <a href="{BP}/about/">More about me</a></p></div></aside>')
+
+
+CONTACT_JS = """<script>
+(function(){
+  var f=document.getElementById('cf');
+  if(!f||f.dataset.mode!=='mailto')return;
+  f.addEventListener('submit',function(e){
+    e.preventDefault();
+    var n=f.elements.name.value.trim(),m=f.elements.email.value.trim(),b=f.elements.message.value.trim();
+    var body=b+'\\n\\nFrom: '+n+' ('+m+')';
+    location.href='mailto:'+f.dataset.to+'?subject='+encodeURIComponent('Message from '+n+' via '+f.dataset.site)+'&body='+encodeURIComponent(body);
+  });
+})();
+</script>"""
+
+
+def contact_extra():
+    act = cfg.get("contact_form_action")
+    attrs = (f'action="{esc(act)}" method="post"' if act
+             else f'data-mode="mailto" data-to="{esc(cfg["email"])}" data-site="{esc(cfg["site_name"])}"')
+    note = ("" if act else '<p class="note">Pressing send opens your email app with this message ready to go.</p>')
+    return (f'<div class="contact-grid"><div class="contact-card"><b>Email</b><p><a href="mailto:{esc(cfg["email"])}">'
+            f'{esc(cfg["email"])}</a></p></div>'
+            '<div class="contact-card"><b>Reply time</b><p>I read every message and usually reply within a few days.</p></div></div>'
+            f'<form id="cf" class="cf" {attrs}>'
+            '<label for="cf-name">Your name</label><input id="cf-name" name="name" required autocomplete="name">'
+            '<label for="cf-email">Your email</label><input id="cf-email" name="email" type="email" required autocomplete="email">'
+            '<label for="cf-msg">Message</label><textarea id="cf-msg" name="message" required></textarea>'
+            f'<button type="submit">Send message</button>{note}</form>{CONTACT_JS}')
 
 
 # ---------- build ----------
@@ -154,29 +235,38 @@ if (ROOT / "static").exists():
 n = int(cfg.get("posts_on_home", 12))
 home_ld = ('<script type="application/ld+json">' + json.dumps({
     "@context": "https://schema.org", "@type": "WebSite", "name": cfg["site_name"], "url": BASE + "/"}) + "</script>")
-body = (f'<section class="hero"><h1>{esc(cfg["site_name"])}</h1><p>{esc(cfg["tagline"])}</p></section>'
-        + "".join(card(p) for p in posts[:n])
-        + (f'<p><a class="btn" href="{BP}/archive/">See all articles</a></p>' if len(posts) > n else ""))
-write("index.html", layout(cfg["site_name"] + " - " + cfg["tagline"], cfg["tagline"], body, f"{BP}/",
+tile_cats = list(cats.keys())[:3] or cfg.get("categories", [])[:3]
+tiles = "".join(
+    f'<a class="tile {catclass(c)}" href="{BP}/category/{slugify(c)}/"><b>{esc(c)}</b>'
+    f'<span>{len(cats.get(c, []))} {"guide" if len(cats.get(c, [])) == 1 else "guides"}</span></a>' for c in tile_cats)
+hero = ('<section class="hero"><div>'
+        '<h1>Honest guides to AI tools and side hustles in India</h1>'
+        f'<p>I try the tools, note the rupee prices and limits, and tell you what is worth your time.</p>'
+        f'<a class="btn" href="#latest">Read the latest</a> <a class="btn ghost" href="{BP}/about/">About me</a></div>'
+        f'<div class="stack" aria-label="Topics">{tiles}</div></section>')
+feed = ""
+if posts:
+    feed = ('<h2 class="section-title" id="latest">Latest guides</h2>' + featured(posts[0])
+            + "".join(entry(p) for p in posts[1:n])
+            + (f'<p class="more"><a class="btn ghost" href="{BP}/archive/">See all guides</a></p>' if len(posts) > n else ""))
+write("index.html", layout(cfg["site_name"] + " - " + cfg["tagline"], cfg["tagline"], hero + feed, f"{BP}/",
                            ld=home_ld, full_title=True))
 
 # archive
-write("archive/index.html", layout("All articles", f"Every article on {cfg['site_name']}",
-      "<h1>All articles</h1>" + "".join(f'<p class="row"><span>{p["date"].isoformat()}</span> '
-      f'<a href="{p["url"]}">{esc(p["title"])}</a></p>' for p in posts), f"{BP}/archive/"))
+write("archive/index.html", layout("All guides", f"Every guide on {cfg['site_name']}",
+      '<div class="prose"><h1>All guides</h1>' + "".join(f'<p class="row"><span>{p["date"].isoformat()}</span> '
+      f'<a href="{p["url"]}">{esc(p["title"])}</a></p>' for p in posts) + "</div>", f"{BP}/archive/"))
 
 # categories
-cats = {}
-for p in posts:
-    cats.setdefault(p["cat"], []).append(p)
 for c, ps in cats.items():
-    write(f"category/{slugify(c)}/index.html", layout(f"{c} articles", f"Latest {c} guides from {cfg['site_name']}",
-          f"<h1>{esc(c)}</h1>" + "".join(card(p) for p in ps), f"{BP}/category/{slugify(c)}/"))
+    write(f"category/{slugify(c)}/index.html", layout(f"{c} guides", f"Latest {c} guides from {cfg['site_name']}",
+          f'<h1 class="section-title" style="font-size:2.2rem;margin-top:44px">{esc(c)}</h1>' + "".join(entry(p) for p in ps),
+          f"{BP}/category/{slugify(c)}/"))
 
 # posts
 for p in posts:
     related = [q for q in cats[p["cat"]] if q["slug"] != p["slug"]][:3]
-    rel_html = ("<section class='related'><h2>Related articles</h2><ul>" + "".join(
+    rel_html = ("<section class='related'><h2>More in " + esc(p["cat"]) + "</h2><ul>" + "".join(
         f'<li><a href="{q["url"]}">{esc(q["title"])}</a></li>' for q in related) + "</ul></section>") if related else ""
     ld = '<script type="application/ld+json">' + json.dumps([
         {"@context": "https://schema.org", "@type": "Article", "headline": p["title"],
@@ -188,23 +278,31 @@ for p in posts:
             {"@type": "ListItem", "position": 1, "name": "Home", "item": BASE + "/"},
             {"@type": "ListItem", "position": 2, "name": p["cat"], "item": f"{BASE}/category/{slugify(p['cat'])}/"},
             {"@type": "ListItem", "position": 3, "name": p["title"], "item": p["abs"]}]}]) + "</script>"
-    body = (f'<article class="post"><div class="meta"><a href="{BP}/category/{slugify(p["cat"])}/">{esc(p["cat"])}</a> · '
-            f'{p["date"].strftime("%d %b %Y")} · {p["mins"]} min read · By {esc(cfg["author"])}</div>'
-            f'<h1>{esc(p["title"])}</h1>{p["html"]}</article>{rel_html}')
-    write(f"{p['slug']}/index.html", layout(p["title"], p["desc"], body, p["url"], og="article", ld=ld))
+    body = (f'<article class="prose {catclass(p["cat"])}">'
+            f'<a class="chip" href="{BP}/category/{slugify(p["cat"])}/">{esc(p["cat"])}</a>'
+            f'<h1>{esc(p["title"])}</h1>'
+            f'<div class="byline">{avatar()}<div class="meta"><span>By {esc(cfg["author"])}</span>'
+            f'<span>{p["date"].strftime("%d %b %Y")}</span><span>{p["mins"]} min read</span></div></div>'
+            f'{p["html"]}{share_links(p)}</article>{author_box()}{rel_html}')
+    write(f"{p['slug']}/index.html", layout(p["title"], p["desc"], body, p["url"], og="article", ld=ld, narrow=True))
 
 # pages
 for pg in pages:
+    if pg["slug"] == "about":
+        head = (f'<div class="about-head">{avatar(True)}<div><h1>{esc(pg["title"])}</h1>'
+                f'<p>{esc(cfg["author"])}, writer of {esc(cfg["site_name"])}</p></div></div>')
+        inner = head + pg["html"]
+    elif pg["slug"] == "contact":
+        inner = f'<h1>{esc(pg["title"])}</h1>{pg["html"]}{contact_extra()}'
+    else:
+        inner = f'<h1>{esc(pg["title"])}</h1>{pg["html"]}'
     write(f"{pg['slug']}/index.html", layout(pg["title"], pg["desc"] or pg["title"],
-          f'<article class="post"><h1>{esc(pg["title"])}</h1>{pg["html"]}</article>', f"{BP}/{pg['slug']}/"))
-# friendly alias
-if any(pg["slug"] == "privacy-policy" for pg in pages):
-    pass
+          f'<article class="prose">{inner}</article>', f"{BP}/{pg['slug']}/", narrow=True))
 
 # 404
 write("404.html", layout("Page not found", "Page not found",
-      f'<h1>Page not found</h1><p>Try the <a href="{BP}/">home page</a> or the <a href="{BP}/archive/">archive</a>.</p>',
-      f"{BP}/404.html", noindex=True))
+      f'<div class="prose"><h1>Page not found</h1><p>That page does not exist. Go to the <a href="{BP}/">home page</a> '
+      f'or browse the <a href="{BP}/archive/">archive</a>.</p></div>', f"{BP}/404.html", noindex=True, narrow=True))
 
 # sitemap, robots, rss, ads.txt
 urls = [(f"{BASE}/", TODAY)] + [(f"{BASE}/archive/", TODAY)]

@@ -1,15 +1,5 @@
 ---
 title: Contact
-description: Get in touch with {{site_name}} for questions, feedback or collaborations.
+description: Get in touch with {{site_name}} for questions, corrections, topic ideas or collaborations.
 ---
-I read every message and usually reply within a few days.
-
-**Email:** [{{email}}](mailto:{{email}})
-
-You can write to me about:
-
-- Corrections or feedback on an article
-- Topic requests
-- Collaborations and guest posts
-
-You can also subscribe to the newsletter using the form at the bottom of any page.
+Questions, corrections, topic ideas or a collaboration? Send me a message below, or email me directly.

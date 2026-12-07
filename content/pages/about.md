@@ -1,21 +1,24 @@
 ---
-title: About
-description: Who runs {{site_name}} and what you will find here.
+title: About me
+description: Meet the person behind {{site_name}} and how the guides are written.
 ---
-Hi, I'm {{author}}, the person behind **{{site_name}}**.
+Hi, I'm {{author}}. I run **{{site_name}}**, a blog about AI tools and side hustles for people in India.
 
-Every week there is a new AI tool and a new "earn from home" promise. Most are hype. I started {{site_name}} to cut through that: I try the tools and side-hustle ideas myself, note what works for people in India (pricing in rupees, payment options, real limits), and write it up in plain language.
+Every week there is a new AI tool and a new "earn from home" promise, and most of them are noise. I started {{site_name}} to cut through that: I look at what a tool really costs in rupees, what the free plan lets you do, and where it falls short, then write it up in plain language.
 
 ## What you'll find here
 
-- **AI Tools:** hands-on guides to free and affordable tools for study, work and content
-- **Side Hustles:** realistic ways to earn online, including the time, cost and risks involved
+- **AI Tools:** practical guides to free and affordable tools for study, work and content
+- **Side Hustles:** realistic ways to earn online, including the time, cost and risks
 - **Productivity:** simple systems you can set up in an afternoon
 
 ## How I write
 
-I don't promise overnight income. Where I haven't tested something myself, I say so. If an article contains affiliate links, it is labelled. See the [disclaimer](/disclaimer/).
+- I don't promise overnight income. Online earning takes time, and I say so.
+- Where I have tried something myself, I share the result. Where I haven't, I say that too.
+- If an article contains affiliate links, it is labelled. You can read the [disclaimer](/disclaimer/).
+- Spotted a mistake? Tell me and I'll fix it.
 
-## Get in touch
+## Say hello
 
-Corrections, topic requests or collaboration ideas? Visit the [contact page](/contact/) or email me at [{{email}}](mailto:{{email}}).
+Have a question, a correction or a topic you'd like covered? Use the [contact page](/contact/) or email me at [{{email}}](mailto:{{email}}). You can also subscribe to the newsletter at the bottom of any page to get new guides by email.
