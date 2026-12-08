@@ -16,7 +16,8 @@ cfg = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
 key = os.environ.get("GEMINI_API_KEY")
 if not key:
     sys.exit("GEMINI_API_KEY is not set")
-model = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
+# Tried in order; a model Google has retired (404) falls through to the next one.
+MODELS = [m for m in [os.environ.get("GEMINI_MODEL"), "gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-3-flash-preview"] if m]
 auto = os.environ.get("AUTO_PUBLISH", "false").lower() == "true"
 
 lines = [l.strip() for l in TOPICS.read_text(encoding="utf-8").splitlines()]
@@ -50,16 +51,25 @@ Rules:
 - Return ONLY JSON with keys: "title" (under 60 chars, includes main keyword),
   "description" (140-155 chars meta description), "body" (markdown article)."""
 
-url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 payload = {"contents": [{"parts": [{"text": prompt}]}],
            "generationConfig": {"temperature": 0.7, "responseMimeType": "application/json"}}
-req = urllib.request.Request(url, data=json.dumps(payload).encode(),
-                             headers={"Content-Type": "application/json", "x-goog-api-key": key})
-try:
-    with urllib.request.urlopen(req, timeout=120) as r:
-        data = json.load(r)
-except urllib.error.HTTPError as e:
-    sys.exit(f"Gemini API error {e.code}: {e.read().decode()[:500]}")
+data, last_err = None, ""
+for model in MODELS:
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+    req = urllib.request.Request(url, data=json.dumps(payload).encode(),
+                                 headers={"Content-Type": "application/json", "x-goog-api-key": key})
+    try:
+        with urllib.request.urlopen(req, timeout=180) as r:
+            data = json.load(r)
+        print(f"Used model: {model}")
+        break
+    except urllib.error.HTTPError as e:
+        last_err = f"{model}: HTTP {e.code} {e.read().decode()[:300]}"
+        print("Model failed ->", last_err)
+        if e.code not in (400, 404, 429, 503):
+            sys.exit(f"Gemini API error: {last_err}")
+if data is None:
+    sys.exit(f"All Gemini models failed. Last error: {last_err}")
 
 text = data["candidates"][0]["content"]["parts"][0]["text"]
 art = json.loads(text)
