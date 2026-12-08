@@ -29,6 +29,14 @@ if not topic:
     category, topic = cfg["categories"][0], line
 category, topic = category.strip(), topic.strip()
 
+if auto:
+    personal = ("- Never claim you personally tested or used anything. Write from the reader's side "
+                "(what to look for, what to check, what to try), not as if you have first-hand results.\n")
+else:
+    personal = ("- Where a real hands-on result, screenshot, price in rupees or personal experience would make the article stronger,\n"
+                '  insert a clearly marked line like "[ADD YOUR OWN TEST RESULT HERE]" for the human author to fill in.\n'
+                "  Never claim you personally tested anything.\n")
+
 prompt = f"""You are an experienced blogger writing for "{cfg['site_name']}" ({cfg['tagline']}).
 Write a genuinely helpful, accurate, original article titled around: "{topic}".
 
@@ -38,10 +46,7 @@ Rules:
 - Use H2 and H3 headings (## and ###), short paragraphs, lists and a short FAQ at the end.
 - Be specific and practical. Do NOT invent statistics, quotes, prices, studies or facts you are unsure about.
   If a number may change, say to check the official source.
-- Where a real hands-on result, screenshot, price in rupees or personal experience would make the article stronger,
-  insert a clearly marked line like "[ADD YOUR OWN TEST RESULT HERE]" for the human author to fill in.
-  Never claim you personally tested anything.
-- No filler, no clickbait, no mention of being an AI.
+{personal}- No filler, no clickbait, no mention of being an AI.
 - Return ONLY JSON with keys: "title" (under 60 chars, includes main keyword),
   "description" (140-155 chars meta description), "body" (markdown article)."""
 
@@ -63,6 +68,9 @@ desc = art["description"].replace('"', "'").strip()
 body = art["body"].strip()
 if len(body.split()) < 600:
     sys.exit("Generated article too short; not saving.")
+
+if auto and "[ADD" in body:
+    auto = False  # a placeholder slipped through: save as draft instead
 
 slug = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")[:70]
 today = datetime.date.today().isoformat()
