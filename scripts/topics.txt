@@ -1,7 +1,6 @@
 # One topic per line. Format:  Category | Article topic
 # The daily workflow takes the first line, writes a DRAFT, and removes the line.
 # Tip: the best topics are ones you can personally test, so you can add real results to the draft.
-AI Tools | Best free AI tools for Indian college students in 2026
 AI Tools | How to make a resume with AI for free and get past ATS filters
 AI Tools | Free AI tools to summarise PDFs and lecture notes
 AI Tools | How to use AI to prepare for competitive exams
