@@ -55,7 +55,7 @@ for f in sorted((ROOT / "content/posts").glob("*.md")):
         continue
     if date > TODAY:  # scheduled for the future
         continue
-    slug = meta.get("slug") or slugify(f.stem)
+    slug = meta.get("slug") or re.sub(r"^\d{4}-\d{2}-\d{2}-", "", slugify(f.stem))  # drop date prefix from file name
     content = render_md(body)
     words = len(plain(content).split())
     posts.append(dict(
