@@ -78,3 +78,11 @@ python build.py        # builds into ./public
 ## Making HustleStack different (important for ranking)
 
 Each drafted article contains lines like `[ADD YOUR OWN TEST RESULT HERE]`. Replace them with something real: a screenshot, the price in rupees, what worked or failed for you. Delete any marker you don't fill. Posts with first-hand results are the ones that keep ranking as AI summaries take over generic how-to content.
+
+
+## Publishing workflow (Gemini writes, Claude maintains the site)
+
+1. In Gemini, create a Gem using the instructions in `docs/gemini-article-prompt.md`.
+2. Ask it for an article (or several). Replace each `[ADD MY OWN TEST RESULT HERE]` with something real, or delete the line.
+3. Add each file to `content/posts/` named like `2026-12-10-short-title.md`.
+4. The `date:` line decides when it goes live. Future dates are published automatically by the 06:00 IST daily build.

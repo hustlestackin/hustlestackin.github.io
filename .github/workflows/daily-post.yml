@@ -1,8 +1,9 @@
 name: Daily post
 
+# Manual only. Articles are written in Gemini and added by hand.
+# To turn the daily robot writer back on, add GEMINI_API_KEY as a repo secret
+# and restore a "schedule:" block with a cron line here.
 on:
-  schedule:
-    - cron: "30 1 * * *"   # 07:00 IST every day
   workflow_dispatch:
 
 permissions:

@@ -3,6 +3,8 @@ name: Build and deploy site
 on:
   push:
     branches: [main]
+  schedule:
+    - cron: "30 0 * * *"   # 06:00 IST daily: publishes articles dated for today
   workflow_dispatch:
 
 permissions:
