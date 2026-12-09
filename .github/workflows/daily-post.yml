@@ -4,7 +4,11 @@ name: Daily post
 # Articles are saved as DRAFTS unless the repo variable AUTO_PUBLISH is set to "true".
 on:
   schedule:
-    - cron: "0 1 * * *"   # 06:30 IST every day
+    # Three attempts a day (UTC) because GitHub sometimes skips or delays scheduled runs.
+    # The script does nothing if today's article already exists.
+    - cron: "47 0 * * *"   # 06:17 IST
+    - cron: "17 3 * * *"   # 08:47 IST
+    - cron: "37 6 * * *"   # 12:07 IST
   workflow_dispatch:
 
 permissions:

@@ -20,6 +20,12 @@ if not key:
 MODELS = [m for m in [os.environ.get("GEMINI_MODEL"), "gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-3-flash-preview"] if m]
 auto = os.environ.get("AUTO_PUBLISH", "false").lower() == "true"
 
+# Backup schedules fire several times a day; only the first one that runs writes an article.
+_today = datetime.date.today().isoformat()
+if os.environ.get("GITHUB_EVENT_NAME") == "schedule" and any(POSTS.glob(f"{_today}-*.md")):
+    print(f"An article for {_today} already exists. Nothing to do.")
+    sys.exit(0)
+
 lines = [l.strip() for l in TOPICS.read_text(encoding="utf-8").splitlines()]
 topics = [l for l in lines if l and not l.startswith("#")]
 if not topics:

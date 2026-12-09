@@ -4,7 +4,10 @@ on:
   push:
     branches: [main]
   schedule:
-    - cron: "30 0 * * *"   # 06:00 IST daily: publishes articles dated for today
+    # Rebuilds so articles dated for today go live. Three attempts in case GitHub skips one.
+    - cron: "5 0 * * *"    # 05:35 IST
+    - cron: "35 2 * * *"   # 08:05 IST
+    - cron: "20 5 * * *"   # 10:50 IST
   workflow_dispatch:
 
 permissions:
