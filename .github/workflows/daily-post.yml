@@ -1,7 +1,8 @@
 name: Daily post
 
 # Needs the repo secret GEMINI_API_KEY (free key from aistudio.google.com/apikey).
-# Articles are saved as DRAFTS unless the repo variable AUTO_PUBLISH is set to "true".
+# Articles are PUBLISHED automatically if they pass the quality checks in the script.
+# To stop auto-publishing (drafts only), set the repo variable AUTO_PUBLISH to "false".
 on:
   schedule:
     # Three attempts a day (UTC) because GitHub sometimes skips or delays scheduled runs.
@@ -27,7 +28,7 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           # Set the repo variable AUTO_PUBLISH to "true" to publish without review.
-          AUTO_PUBLISH: ${{ vars.AUTO_PUBLISH || 'false' }}
+          AUTO_PUBLISH: ${{ vars.AUTO_PUBLISH || 'true' }}
         run: python scripts/generate_post.py
       - name: Commit and push
         run: |

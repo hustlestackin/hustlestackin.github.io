@@ -38,7 +38,10 @@ category, topic = category.strip(), topic.strip()
 
 if auto:
     personal = ("- Never claim you personally tested or used anything. Write from the reader's side "
-                "(what to look for, what to check, what to try), not as if you have first-hand results.\n")
+                "(what to look for, what to check, what to try), not as if you have first-hand results.\n"
+                "- Do NOT state specific prices, plan limits, free-credit amounts, model or version names, or eligibility rules "
+                "as facts. Describe them generally and tell the reader to check the tool's official page for current terms.\n"
+                "- Do NOT mention laws, regulations, government rules or statistics unless you are certain; otherwise leave them out.\n")
 else:
     personal = ("- Where a real hands-on result, screenshot, price in rupees or personal experience would make the article stronger,\n"
                 '  insert a clearly marked line like "[ADD YOUR OWN TEST RESULT HERE]" for the human author to fill in.\n'
@@ -85,8 +88,24 @@ body = art["body"].strip()
 if len(body.split()) < 600:
     sys.exit("Generated article too short; not saving.")
 
-if auto and "[ADD" in body:
-    auto = False  # a placeholder slipped through: save as draft instead
+# Quality gate: anything that fails is saved as a draft instead of going live.
+if auto:
+    problems = []
+    if "[ADD" in body: problems.append("placeholder left in text")
+    if len(body.split()) < 900: problems.append("too short")
+    if len(title) > 70: problems.append("title too long")
+    if not 110 <= len(desc) <= 170: problems.append("description length")
+    if body.count("## ") < 3: problems.append("too few headings")
+    low = body.lower()
+    if any(x in low for x in ("as an ai", "as a language model", "i tested", "i tried", "in my experience", "i personally")):
+        problems.append("claims first-hand experience")
+    if problems:
+        print("Quality gate failed, saving as DRAFT:", "; ".join(problems))
+        auto = False
+    else:
+        note = "*Plans, prices and features change. Check each tool's official page for current details.*"
+        if note not in body:
+            body = body.rstrip() + "\n\n" + note
 
 slug = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")[:70]
 today = datetime.date.today().isoformat()
