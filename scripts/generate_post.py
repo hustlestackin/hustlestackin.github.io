@@ -22,7 +22,7 @@ auto = os.environ.get("AUTO_PUBLISH", "false").lower() == "true"
 
 # Backup schedules fire several times a day; only the first one that runs writes an article.
 _today = datetime.date.today().isoformat()
-if os.environ.get("GITHUB_EVENT_NAME") == "schedule" and any(POSTS.glob(f"{_today}-*.md")):
+if os.environ.get("FORCE_POST") != "true" and any(POSTS.glob(f"{_today}-*.md")):
     print(f"An article for {_today} already exists. Nothing to do.")
     sys.exit(0)
 

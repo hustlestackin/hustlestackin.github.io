@@ -11,6 +11,10 @@ on:
     - cron: "17 3 * * *"   # 08:47 IST
     - cron: "37 6 * * *"   # 12:07 IST
   workflow_dispatch:
+    inputs:
+      force:
+        description: "Write another article even if one exists for today"
+        default: "false"
 
 permissions:
   contents: write
@@ -27,6 +31,7 @@ jobs:
       - name: Generate article
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          FORCE_POST: ${{ github.event.inputs.force }}
           # Set the repo variable AUTO_PUBLISH to "true" to publish without review.
           AUTO_PUBLISH: ${{ vars.AUTO_PUBLISH || 'true' }}
         run: python scripts/generate_post.py
