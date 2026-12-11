@@ -319,8 +319,10 @@ urls = [(f"{BASE}/", TODAY)] + [(f"{BASE}/archive/", TODAY)]
 urls += [(p["abs"], p["date"]) for p in posts]
 urls += [(f"{BASE}/{pg['slug']}/", TODAY) for pg in pages]
 urls += [(f"{BASE}/category/{slugify(c)}/", TODAY) for c in cats]
-write("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
-      + "".join(f"<url><loc>{esc(u)}</loc><lastmod>{d.isoformat()}</lastmod></url>" for u, d in urls) + "</urlset>")
+_sm = ('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+       + "".join(f"<url><loc>{esc(u)}</loc><lastmod>{d.isoformat()}</lastmod></url>" for u, d in urls) + "</urlset>")
+write("sitemap.xml", _sm)
+write("sitemap-pages.xml", _sm)  # second name, for re-submitting in Search Console if the first is stuck
 write("robots.txt", f"User-agent: *\nAllow: /\n\nSitemap: {BASE}/sitemap.xml\n")
 items = "".join(
     f"<item><title>{esc(p['title'])}</title><link>{esc(p['abs'])}</link><guid>{esc(p['abs'])}</guid>"
