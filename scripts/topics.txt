@@ -1,7 +1,6 @@
 # One topic per line. Format:  Category | Article topic
 # The daily workflow takes the first line, writes a DRAFT, and removes the line.
 # Tip: the best topics are ones you can personally test, so you can add real results to the draft.
-AI Tools | AI tools that work well with UPI or low-cost plans in India
 AI Tools | Best free AI video and thumbnail tools for YouTube beginners
 Side Hustles | How to start freelance writing in India with no experience
 Side Hustles | Best freelance platforms for Indian beginners compared
