@@ -93,6 +93,15 @@ FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com">'
          '&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet">')
 
 
+def analytics_head():
+    gid = cfg.get("ga_measurement_id", "").strip()
+    if not gid:
+        return ""
+    return (f'<script async src="https://www.googletagmanager.com/gtag/js?id={esc(gid)}"></script>'
+            f'<script>window.dataLayer=window.dataLayer||[];function gtag(){{dataLayer.push(arguments);}}'
+            f'gtag("js",new Date());gtag("config","{esc(gid)}");</script>')
+
+
 def ads_head():
     if cfg.get("adsense_client"):
         return ('<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client='
@@ -146,6 +155,7 @@ def layout(title, desc, body, path, og="website", ld="", noindex=False, full_tit
 {FONTS}
 <link rel="stylesheet" href="{BP}/style.css">
 {ld}
+{analytics_head()}
 {ads_head()}
 </head><body>
 <header class="top"><div class="wrap bar">
