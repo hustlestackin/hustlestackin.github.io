@@ -1,7 +1,6 @@
 # One topic per line. Format:  Category | Article topic
 # The daily workflow takes the first line, writes a DRAFT, and removes the line.
 # Tip: the best topics are ones you can personally test, so you can add real results to the draft.
-Side Hustles | Side hustles for college students that need no investment
 Side Hustles | How to build a freelance portfolio from scratch
 Side Hustles | How to receive international freelance payments in India
 Side Hustles | Online jobs scams in India and how to spot them
