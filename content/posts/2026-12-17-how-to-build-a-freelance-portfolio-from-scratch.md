@@ -3,7 +3,7 @@ title: "How to Build a Freelance Portfolio from Scratch"
 description: "Learn how to build a freelance portfolio from scratch with zero experience. Practical steps for Indian students, freelancers, and pros."
 date: 2026-12-17
 category: Side Hustles
-draft: true
+draft: false
 ---
 Starting your freelancing journey can feel like running in circles. Clients want to see past work before they hire you, but you need someone to hire you before you can get past work. If you are sitting with an empty Google Drive folder and wondering how to break this cycle, you are in the right place. Building a freelance portfolio from scratch is entirely possible, even if you have never earned a single rupee online.
 
@@ -80,3 +80,6 @@ Not necessarily. You can start with free portfolio links on platforms like Notio
 
 ### How do I price my freelance services as a beginner?
 Start by researching what other beginners in your niche charge. Keep your rates reasonable to land your first few reviews, then steadily increase your prices as your portfolio grows.
+
+
+*Plans, prices and features change. Check each tool's official page for current details.*
