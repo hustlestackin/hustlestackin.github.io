@@ -1,7 +1,6 @@
 # One topic per line. Format:  Category | Article topic
 # The daily workflow takes the first line, writes a DRAFT, and removes the line.
 # Tip: the best topics are ones you can personally test, so you can add real results to the draft.
-Side Hustles | Online jobs scams in India and how to spot them
 Productivity | How to build a study or work routine that sticks
 Productivity | Best free apps to manage tasks and notes
 Productivity | How to stop procrastinating: 8 practical methods
