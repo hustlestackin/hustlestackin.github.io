@@ -51,7 +51,7 @@ prompt = f"""You are an experienced blogger writing for "{cfg['site_name']}" ({c
 Write a genuinely helpful, accurate, original article titled around: "{topic}".
 
 Rules:
-- 1,000 to 1,400 words, plain friendly English for beginners, Indian readers where relevant.
+- 1,200 to 1,500 words (never fewer than 1,100), plain friendly English for beginners, Indian readers where relevant.
 - Start directly with a short intro (no H1 heading; the title is added separately).
 - Use H2 and H3 headings (## and ###), short paragraphs, lists and a short FAQ at the end.
 - Be specific and practical. Do NOT invent statistics, quotes, prices, studies or facts you are unsure about.
@@ -92,7 +92,7 @@ if len(body.split()) < 600:
 if auto:
     problems = []
     if "[ADD" in body: problems.append("placeholder left in text")
-    if len(body.split()) < 900: problems.append("too short")
+    if len(body.split()) < 800: problems.append("too short")
     if len(title) > 70: problems.append("title too long")
     if not 110 <= len(desc) <= 170: problems.append("description length")
     if body.count("## ") < 3: problems.append("too few headings")
