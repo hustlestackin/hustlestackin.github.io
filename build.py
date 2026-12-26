@@ -135,10 +135,10 @@ def newsletter_box():
 
 
 def layout(title, desc, body, path, og="website", ld="", noindex=False, full_title=False, narrow=False):
-    t = title if full_title else f"{title} | {cfg['site_name']}"
+    t = title if (full_title or len(title) > 48) else f"{title} | {cfg['site_name']}"
     canon = f"{BASE}{path[len(BP):] if BP and path.startswith(BP) else path}"
     nav = "".join(f'<a href="{u}">{n}</a>' for n, u in NAV)
-    robots = '<meta name="robots" content="noindex">' if noindex else ""
+    robots = '<meta name="robots" content="noindex">' if noindex else '<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1">'
     tw = f'<meta name="twitter:site" content="@{esc(cfg["twitter"])}">' if cfg.get("twitter") else ""
     wrap = "wrap narrow" if narrow else "wrap"
     return f"""<!doctype html>
@@ -149,7 +149,8 @@ def layout(title, desc, body, path, og="website", ld="", noindex=False, full_tit
 <link rel="canonical" href="{esc(canon)}">{robots}
 <meta property="og:type" content="{og}"><meta property="og:title" content="{esc(title)}">
 <meta property="og:description" content="{esc(desc)}"><meta property="og:url" content="{esc(canon)}">
-<meta property="og:site_name" content="{esc(cfg['site_name'])}"><meta name="twitter:card" content="summary">{tw}
+<meta property="og:site_name" content="{esc(cfg['site_name'])}"><meta property="og:image" content="{BASE}/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="{BASE}/og.png">{tw}
 <meta name="theme-color" content="#4338ca">
 <link rel="alternate" type="application/rss+xml" title="{esc(cfg['site_name'])}" href="{BP}/rss.xml">
 {FONTS}
@@ -286,24 +287,37 @@ write("archive/index.html", layout("All guides", f"Every guide on {cfg['site_nam
 
 # categories
 for c, ps in cats.items():
-    write(f"category/{slugify(c)}/index.html", layout(f"{c} guides", f"Latest {c} guides from {cfg['site_name']}",
-          f'<h1 class="section-title" style="font-size:2.2rem;margin-top:44px">{esc(c)}</h1>' + grid(ps),
+    CAT_INTRO = {
+    "AI Tools": "Free and low-cost AI tools for Indian students, freelancers and professionals. Each guide covers what the tool does, its limits and how to start.",
+    "Side Hustles": "Practical, honest ways to earn on the side from India, from freelancing to tutoring, plus how to avoid online job scams.",
+    "Productivity": "Simple routines, apps and AI tricks to plan your week, stop procrastinating and get more done.",
+}
+for c, ps in cats.items():
+    intro = CAT_INTRO.get(c, f"Latest {c} guides from {cfg['site_name']}.")
+    write(f"category/{slugify(c)}/index.html", layout(f"{c} Guides for India", intro,
+          f'<h1 class="section-title" style="font-size:2.4rem;margin-top:44px">{esc(c)}</h1><p class="lead">{esc(intro)}</p>' + grid(ps),
           f"{BP}/category/{slugify(c)}/"))
 
 # posts
 for p in posts:
-    related = [q for q in cats[p["cat"]] if q["slug"] != p["slug"]][:3]
+    related = [q for q in cats[p["cat"]] if q["slug"] != p["slug"]][:2] + [q for q in posts if q["cat"] != p["cat"]][:2]
     rel_html = ("<section class='related'><h2>Keep reading</h2>" + grid(related) + "</section>") if related else ""
     ld = '<script type="application/ld+json">' + json.dumps([
         {"@context": "https://schema.org", "@type": "Article", "headline": p["title"],
          "description": p["desc"], "datePublished": p["date"].isoformat(),
          "dateModified": p["date"].isoformat(), "mainEntityOfPage": p["abs"],
-         "author": {"@type": "Person", "name": cfg["author"]},
+         "image": BASE + "/og.png", "wordCount": len(plain(p["html"]).split()), "inLanguage": "en-IN",
+         "author": {"@type": "Person", "name": cfg["author"], "url": BASE + "/about/"},
          "publisher": {"@type": "Organization", "name": cfg["site_name"]}},
         {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
             {"@type": "ListItem", "position": 1, "name": "Home", "item": BASE + "/"},
             {"@type": "ListItem", "position": 2, "name": p["cat"], "item": f"{BASE}/category/{slugify(p['cat'])}/"},
             {"@type": "ListItem", "position": 3, "name": p["title"], "item": p["abs"]}]}]) + "</script>"
+    faq = re.findall(r'<h3[^>]*>([^<]+\?)</h3>\s*<p>(.*?)</p>', p["html"], flags=re.S)
+    if len(faq) >= 2:
+        ld += ('<script type="application/ld+json">' + json.dumps({"@context": "https://schema.org", "@type": "FAQPage",
+               "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": plain(a)}}
+                              for q, a in faq]}) + "</script>")
     body = (f'<article class="prose {catclass(p["cat"])}">'
             f'<a class="chip" href="{BP}/category/{slugify(p["cat"])}/">{esc(p["cat"])}</a>'
             f'<h1>{esc(p["title"])}</h1>'
