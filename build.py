@@ -180,15 +180,24 @@ def meta_line(p):
             f'<span>{p["date"].strftime("%d %b %Y")}</span><span>{p["mins"]} min read</span></div>')
 
 
+def cover(p, big=False):
+    return (f'<a class="cover {catclass(p["cat"])}" href="{p["url"]}" tabindex="-1" aria-hidden="true">'
+            f'<i class="s1"></i><i class="s2"></i><i class="s3"></i><span>{esc(p["cat"])}</span></a>')
+
+
 def featured(p):
-    return (f'<article class="featured {catclass(p["cat"])}">{meta_line(p)}'
+    return (f'<article class="featured {catclass(p["cat"])}">{cover(p, True)}<div class="fbody">{meta_line(p)}'
             f'<h2><a href="{p["url"]}">{esc(p["title"])}</a></h2><p>{esc(p["desc"])}</p>'
-            f'<a class="btn" href="{p["url"]}">Read the guide</a></article>')
+            f'<a class="btn" href="{p["url"]}">Read the guide</a></div></article>')
 
 
 def entry(p):
-    return (f'<article class="entry {catclass(p["cat"])}">{meta_line(p)}'
-            f'<h3><a href="{p["url"]}">{esc(p["title"])}</a></h3><p>{esc(p["desc"])}</p></article>')
+    return (f'<article class="card {catclass(p["cat"])}">{cover(p)}<div class="cbody">{meta_line(p)}'
+            f'<h3><a href="{p["url"]}">{esc(p["title"])}</a></h3><p>{esc(p["desc"])}</p></div></article>')
+
+
+def grid(ps):
+    return '<div class="grid">' + "".join(entry(p) for p in ps) + '</div>'
 
 
 def share_links(p):
@@ -245,19 +254,28 @@ if (ROOT / "static").exists():
 n = int(cfg.get("posts_on_home", 12))
 home_ld = ('<script type="application/ld+json">' + json.dumps({
     "@context": "https://schema.org", "@type": "WebSite", "name": cfg["site_name"], "url": BASE + "/"}) + "</script>")
-tile_cats = list(cats.keys())[:3] or cfg.get("categories", [])[:3]
-tiles = "".join(
-    f'<a class="tile {catclass(c)}" href="{BP}/category/{slugify(c)}/"><b>{esc(c)}</b>'
-    f'<span>{len(cats.get(c, []))} {"guide" if len(cats.get(c, [])) == 1 else "guides"}</span></a>' for c in tile_cats)
-hero = ('<section class="hero"><div>'
-        '<h1>Honest guides to AI tools and side hustles in India</h1>'
-        f'<p>I try the tools, note the rupee prices and limits, and tell you what is worth your time.</p>'
-        f'<a class="btn" href="#latest">Read the latest</a> <a class="btn ghost" href="{BP}/about/">About me</a></div>'
-        f'<div class="stack" aria-label="Topics">{tiles}</div></section>')
+PATHS = [
+    ("AI Tools", "Free AI tools that save you time, with honest limits.", "Start with AI tools"),
+    ("Side Hustles", "Practical ways to earn on the side from India.", "Explore side hustles"),
+    ("Productivity", "Simple systems for study and work.", "Get more done"),
+]
+def path_card(name, blurb, cta):
+    n = len(cats.get(name, []))
+    return (f'<a class="path {catclass(name)}" href="{BP}/category/{slugify(name)}/"><b>{esc(name)}</b>'
+            f'<span>{esc(blurb)}</span><em>{n} {"guide" if n == 1 else "guides"}</em></a>')
+paths = "".join(path_card(*x) for x in PATHS if x[0] in cats)
+hero = ('<section class="hero"><p class="hi">Hi, I am Pratul. Welcome!</p>'
+        '<h1>Real guides to AI tools and side hustles, made for India</h1>'
+        '<p class="lead">If you are a student, a freelancer or just curious, you are in the right place. '
+        'I try the tools, check the limits and tell you what is worth your time. No hype.</p>'
+        f'<div class="cta"><a class="btn" href="#latest">Read the latest guide</a> '
+        f'<a class="btn ghost" href="#newsletter">Get new guides by email</a></div></section>'
+        f'<section class="paths" aria-label="Start here"><h2 class="section-title">Where would you like to start?</h2>'
+        f'<div class="pathrow">{paths}</div></section>')
 feed = ""
 if posts:
-    feed = ('<h2 class="section-title" id="latest">Latest guides</h2>' + featured(posts[0])
-            + "".join(entry(p) for p in posts[1:n])
+    feed = ('<h2 class="section-title" id="latest">Fresh from the blog</h2>' + featured(posts[0])
+            + grid(posts[1:n])
             + (f'<p class="more"><a class="btn ghost" href="{BP}/archive/">See all guides</a></p>' if len(posts) > n else ""))
 write("index.html", layout(cfg["site_name"] + " - " + cfg["tagline"], cfg["tagline"], hero + feed, f"{BP}/",
                            ld=home_ld, full_title=True))
@@ -270,14 +288,13 @@ write("archive/index.html", layout("All guides", f"Every guide on {cfg['site_nam
 # categories
 for c, ps in cats.items():
     write(f"category/{slugify(c)}/index.html", layout(f"{c} guides", f"Latest {c} guides from {cfg['site_name']}",
-          f'<h1 class="section-title" style="font-size:2.2rem;margin-top:44px">{esc(c)}</h1>' + "".join(entry(p) for p in ps),
+          f'<h1 class="section-title" style="font-size:2.2rem;margin-top:44px">{esc(c)}</h1>' + grid(ps),
           f"{BP}/category/{slugify(c)}/"))
 
 # posts
 for p in posts:
     related = [q for q in cats[p["cat"]] if q["slug"] != p["slug"]][:3]
-    rel_html = ("<section class='related'><h2>More in " + esc(p["cat"]) + "</h2><ul>" + "".join(
-        f'<li><a href="{q["url"]}">{esc(q["title"])}</a></li>' for q in related) + "</ul></section>") if related else ""
+    rel_html = ("<section class='related'><h2>Keep reading</h2>" + grid(related) + "</section>") if related else ""
     ld = '<script type="application/ld+json">' + json.dumps([
         {"@context": "https://schema.org", "@type": "Article", "headline": p["title"],
          "description": p["desc"], "datePublished": p["date"].isoformat(),
@@ -293,7 +310,11 @@ for p in posts:
             f'<h1>{esc(p["title"])}</h1>'
             f'<div class="byline">{avatar()}<div class="meta"><span>By {esc(cfg["author"])}</span>'
             f'<span>{p["date"].strftime("%d %b %Y")}</span><span>{p["mins"]} min read</span></div></div>'
-            f'{p["html"]}{share_links(p)}</article>{author_box()}{rel_html}')
+            f'{p["html"]}{share_links(p)}</article>{author_box()}{rel_html}'
+            '<div class="progress" id="pg"></div>'
+            '<script>(function(){var b=document.getElementById("pg");function f(){var h=document.documentElement;'
+            'var s=h.scrollTop/(h.scrollHeight-h.clientHeight||1);b.style.transform="scaleX("+Math.min(1,s)+")"}'
+            'addEventListener("scroll",f,{passive:true});f()})();</script>')
     write(f"{p['slug']}/index.html", layout(p["title"], p["desc"], body, p["url"], og="article", ld=ld, narrow=True))
 
 # pages
