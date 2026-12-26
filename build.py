@@ -264,10 +264,9 @@ def path_card(name, blurb, cta):
     return (f'<a class="path {catclass(name)}" href="{BP}/category/{slugify(name)}/"><b>{esc(name)}</b>'
             f'<span>{esc(blurb)}</span><em>{n} {"guide" if n == 1 else "guides"}</em></a>')
 paths = "".join(path_card(*x) for x in PATHS if x[0] in cats)
-hero = ('<section class="hero"><p class="hi">Hi, I am Pratul. Welcome!</p>'
-        '<h1>Real guides to AI tools and side hustles, made for India</h1>'
-        '<p class="lead">If you are a student, a freelancer or just curious, you are in the right place. '
-        'I try the tools, check the limits and tell you what is worth your time. No hype.</p>'
+hero = ('<section class="hero"><span class="sticker">New guide<br>every day!</span><p class="hi">Hi, I am Pratul. Welcome!</p>'
+        '<h1>Learn AI. Make money. Start today.</h1>'
+        '<p class="lead">Easy, honest guides to AI tools and side hustles for students and freelancers in India. Pick a topic and go.</p>'
         f'<div class="cta"><a class="btn" href="#latest">Read the latest guide</a> '
         f'<a class="btn ghost" href="#newsletter">Get new guides by email</a></div></section>'
         f'<section class="paths" aria-label="Start here"><h2 class="section-title">Where would you like to start?</h2>'
